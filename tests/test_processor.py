@@ -37,5 +37,32 @@ def test_process_image_composites_removed_subject_on_background(monkeypatch) -> 
     )
 
     result = Image.open(io.BytesIO(output))
-    assert result.format == "JPEG"
+    assert result.format == "WEBP"
+    assert result.size == (512, 512)
+
+
+
+def test_process_image_can_explicitly_export_png(monkeypatch) -> None:
+    cutout = Image.new("RGBA", (100, 100), (0, 0, 0, 0))
+    ImageDraw.Draw(cutout).rectangle((20, 20, 80, 80), fill=(30, 60, 90, 255))
+    cutout_bytes = to_png(cutout)
+
+    fake_rembg = types.ModuleType("rembg")
+    fake_rembg.remove = lambda image_bytes, session, alpha_matting=False: cutout_bytes
+    monkeypatch.setitem(sys.modules, "rembg", fake_rembg)
+
+    product = Image.new("RGB", (100, 100), "white")
+    background = Image.new("RGB", (300, 180), (220, 235, 250))
+    output = process_image(
+        image_bytes=to_png(product),
+        background_bytes=to_png(background),
+        session=object(),
+        output_size=512,
+        object_scale=0.8,
+        add_shadow=False,
+        output_format="png",
+    )
+
+    result = Image.open(io.BytesIO(output))
+    assert result.format == "PNG"
     assert result.size == (512, 512)
