@@ -94,11 +94,14 @@ def process_image(
     object_scale: float = 0.82,
     quality: int = 92,
     add_shadow: bool = True,
+    output_format: str = "webp",
 ) -> bytes:
     if output_size < 256 or output_size > 5000:
         raise ValueError("اندازه خروجی باید بین 256 تا 5000 پیکسل باشد.")
     if not 60 <= quality <= 100:
         raise ValueError("کیفیت خروجی باید بین 60 تا 100 باشد.")
+    if output_format not in {"webp", "png"}:
+        raise ValueError("فرمت خروجی باید webp یا png باشد.")
 
     background = _open_image(background_bytes, "پس‌زمینه")
     original = _open_image(image_bytes, "محصول")
@@ -118,12 +121,19 @@ def process_image(
     canvas.alpha_composite(foreground, dest=(x, y))
 
     output = io.BytesIO()
-    canvas.convert("RGB").save(
-        output,
-        format="JPEG",
-        quality=quality,
-        optimize=True,
-        progressive=True,
-        subsampling=0,
-    )
+    final_image = canvas.convert("RGB")
+    if output_format == "webp":
+        final_image.save(
+            output,
+            format="WEBP",
+            quality=quality,
+            method=6,
+        )
+    else:
+        final_image.save(
+            output,
+            format="PNG",
+            optimize=True,
+            compress_level=6,
+        )
     return output.getvalue()
