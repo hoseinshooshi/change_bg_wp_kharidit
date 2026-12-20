@@ -24,20 +24,26 @@ def test_read_image_zip_filters_non_images_and_keeps_paths() -> None:
     items = read_image_zip(payload)
     assert len(items) == 1
     assert items[0]["name"] == "products/router.png"
-    assert items[0]["output_name"] == "router.jpg"
+    assert items[0]["output_name"] == "router.webp"
     assert items[0]["bytes"] == b"image-data"
 
 
 def test_read_image_zip_deduplicates_output_names() -> None:
     payload = make_zip({"a/router.png": b"a", "b/router.png": b"b"})
     items = read_image_zip(payload)
-    assert [item["output_name"] for item in items] == ["router.jpg", "router_2.jpg"]
+    assert [item["output_name"] for item in items] == ["router.webp", "router_2.webp"]
+
+
+def test_read_image_zip_can_explicitly_export_png() -> None:
+    payload = make_zip({"router.jpg": b"image-data"})
+    items = read_image_zip(payload, output_format="png")
+    assert items[0]["output_name"] == "router.png"
 
 
 def test_build_output_zip_contains_manifest() -> None:
     payload = build_output_zip(
-        [{"source_name": "router.png", "output_name": "router.jpg", "bytes": b"jpg-data"}]
+        [{"source_name": "router.png", "output_name": "router.webp", "bytes": b"webp-data"}]
     )
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-        assert "processed/router.jpg" in archive.namelist()
+        assert "processed/router.webp" in archive.namelist()
         assert "manifest.csv" in archive.namelist()
