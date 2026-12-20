@@ -18,7 +18,10 @@ def _safe_stem(filename: str) -> str:
     return stem[:100] or "product-image"
 
 
-def read_image_zip(zip_bytes: bytes) -> list[dict[str, Any]]:
+def read_image_zip(zip_bytes: bytes, output_format: str = "webp") -> list[dict[str, Any]]:
+    output_format = output_format.lower().lstrip(".")
+    if output_format not in {"webp", "png"}:
+        raise ValueError("فرمت خروجی باید webp یا png باشد.")
     try:
         archive = zipfile.ZipFile(io.BytesIO(zip_bytes))
     except zipfile.BadZipFile as exc:
@@ -54,7 +57,7 @@ def read_image_zip(zip_bytes: bytes) -> list[dict[str, Any]]:
             items.append(
                 {
                     "name": entry.filename,
-                    "output_name": f"{stem}{suffix}.jpg",
+                    "output_name": f"{stem}{suffix}.{output_format}",
                     "bytes": raw,
                 }
             )
