@@ -34,6 +34,7 @@ def process_batch(
     object_scale: float,
     quality: int,
     add_shadow: bool,
+    output_format: str = "webp",
     progress_label: str = "تصویر",
 ) -> tuple[list[dict[str, Any]], list[str]]:
     session = get_rembg_session(model_name)
@@ -50,6 +51,7 @@ def process_batch(
                 object_scale=object_scale,
                 quality=quality,
                 add_shadow=add_shadow,
+                output_format=output_format,
             )
             results.append({**item, "processed_bytes": processed})
         except Exception as exc:  # noqa: BLE001
@@ -98,7 +100,7 @@ def process_zip_tab(background_bytes: bytes | None, settings: tuple[Any, ...]) -
     zip_file = st.file_uploader("فایل ZIP تصاویر محصولات", type=["zip"], key="zip_input")
     if st.button("پردازش ZIP", key="process_zip", type="primary", disabled=not (zip_file and background_bytes)):
         try:
-            items = read_image_zip(zip_file.getvalue())
+            items = read_image_zip(zip_file.getvalue(), output_format=settings[-1])
             if not items:
                 raise ValueError("هیچ تصویر پشتیبانی‌شده‌ای داخل فایل ZIP پیدا نشد.")
             results, errors = process_batch(items, background_bytes or b"", *settings)
@@ -217,7 +219,7 @@ def process_woocommerce_tab(background_bytes: bytes | None, settings: tuple[Any,
                             "alt": image.get("alt", ""),
                             "original_bytes": original,
                             "bytes": original,
-                            "output_name": f"product-{product['id']}-image-{position + 1}.jpg",
+                            "output_name": f"product-{product['id']}-image-{position + 1}.{settings[-1]}",
                         }
                     )
                 except Exception as exc:  # noqa: BLE001
@@ -372,7 +374,19 @@ def main() -> None:
         )
         output_size = st.number_input("اندازه خروجی (پیکسل)", min_value=512, max_value=2400, value=1200, step=100)
         object_scale = st.slider("اندازه محصول داخل کادر", min_value=0.55, max_value=0.95, value=0.82, step=0.01)
-        quality = st.slider("کیفیت JPEG", min_value=80, max_value=100, value=92)
+        quality = st.slider(
+            "کیفیت فشرده‌سازی WebP",
+            min_value=80,
+            max_value=100,
+            value=92,
+            help="این مقدار فقط برای WebP استفاده می‌شود؛ خروجی PNG بدون افت کیفیت ذخیره می‌شود.",
+        )
+        output_format = st.selectbox(
+            "فرمت خروجی",
+            options=["webp", "png"],
+            index=0,
+            format_func=lambda value: "WebP (پیش‌فرض)" if value == "webp" else "PNG",
+        )
         add_shadow = st.checkbox("سایه ملایم زیر محصول", value=True)
         model_name = st.selectbox("مدل حذف پس‌زمینه", options=["u2netp", "u2net"], index=0)
 
@@ -387,7 +401,7 @@ def main() -> None:
                 st.error(f"فایل پس‌زمینه معتبر نیست: {exc}")
                 background_bytes = None
 
-    settings = (model_name, int(output_size), float(object_scale), int(quality), bool(add_shadow))
+    settings = (model_name, int(output_size), float(object_scale), int(quality), bool(add_shadow), output_format)
     if not background_bytes:
         st.info("برای شروع، تصویر پس‌زمینه را از پنل سمت راست انتخاب کن.")
 
