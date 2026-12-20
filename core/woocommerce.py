@@ -132,9 +132,18 @@ class WooCommerceClient:
         if not self.wp_username or not self.wp_application_password:
             raise WooCommerceError("برای آپلود تصویر، نام کاربری وردپرس و Application Password لازم است.")
         url = f"{self.wp_api}/media"
+        extension = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
+        content_type = {
+            "webp": "image/webp",
+            "png": "image/png",
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg",
+        }.get(extension)
+        if content_type is None:
+            raise ValueError("فرمت فایل رسانه باید WebP، PNG یا JPEG باشد.")
         headers = {
             "Content-Disposition": f'attachment; filename="{filename}"',
-            "Content-Type": "image/jpeg",
+            "Content-Type": content_type,
         }
         try:
             response = self.session.post(
